@@ -11,12 +11,19 @@ if (zips.length) {
   sh(`unzip -q -o "game/${zips[0]}" -d game_unzipped`);
 }
 let g = zips.length ? 'game_unzipped' : 'game';
-for (let i = 0; i < 3; i++) {
-  const items = fs.readdirSync(g).filter((x) => !x.startsWith('.') && x !== 'PUT_GAME_FILES_HERE.md' && x !== '__MACOSX');
-  if (items.includes('package.json') || items.includes('index.html')) break;
-  const dirs = items.filter((x) => fs.statSync(path.join(g, x)).isDirectory());
-  if (dirs.length === 1) g = path.join(g, dirs[0]); else break;
-}
+if (zips.length) sh('ls -R game_unzipped | head -60');
+const find = (d, depth = 0) => {
+  if (depth > 5) return null;
+  const items = fs.readdirSync(d);
+  if (items.includes('package.json') || items.includes('index.html')) return d;
+  for (const x of items) {
+    if (x.startsWith('.') || x === '__MACOSX' || x === 'node_modules') continue;
+    const p = path.join(d, x);
+    if (fs.statSync(p).isDirectory()) { const r = find(p, depth + 1); if (r) return r; }
+  }
+  return null;
+};
+g = find(g) || g;
 console.log('Game folder:', g);
 if (!fs.existsSync(path.join(g, 'package.json')) && !fs.existsSync(path.join(g, 'index.html')))
   throw new Error('No game found. Upload the files from the AI Studio ZIP into the "game" folder.');
